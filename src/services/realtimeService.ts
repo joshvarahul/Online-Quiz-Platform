@@ -7,6 +7,13 @@ export type MultiplayerEventCallback = (
   event?: { type: 'chat' | 'emoji'; payload: any }
 ) => void;
 
+/**
+ * Validates if a string is a valid UUID
+ */
+const isUuid = (id: string): boolean => {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+};
+
 class RealtimeService {
   private rooms: Map<string, QuizRoom> = new Map();
   private listeners: Map<string, MultiplayerEventCallback[]> = new Map();
@@ -47,7 +54,7 @@ class RealtimeService {
       ],
     };
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(hostId)) {
       const { data, error } = await supabase
         .from('quiz_rooms')
         .insert({
@@ -75,7 +82,7 @@ class RealtimeService {
   async joinRoom(roomCode: string, userId: string, username: string): Promise<QuizRoom | null> {
     let room: QuizRoom | null = null;
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(userId)) {
       const { data, error } = await supabase
         .from('quiz_rooms')
         .select('*')
@@ -124,8 +131,9 @@ class RealtimeService {
     }
     this.listeners.get(roomCode)!.push(callback);
 
-    if (isSupabaseConfigured && !this.channels.has(roomCode)) {
-      const user = localDb.getUser();
+    const user = localDb.getUser();
+
+    if (isSupabaseConfigured && user && isUuid(user.id) && !this.channels.has(roomCode)) {
       const channel = supabase.channel(`room_${roomCode}`, {
         config: {
           presence: {
@@ -234,7 +242,7 @@ class RealtimeService {
     room.status = 'active';
     this.notify(roomCode);
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(room.hostId)) {
       await supabase
         .from('quiz_rooms')
         .update({ status: 'active' })
@@ -286,7 +294,7 @@ class RealtimeService {
         player.streak = 0;
       }
 
-      if (isSupabaseConfigured) {
+      if (isSupabaseConfigured && isUuid(userId)) {
         const channel = this.channels.get(roomCode);
         if (channel) {
           channel.track({
@@ -331,7 +339,7 @@ class RealtimeService {
       });
     }
 
-    if (isSupabaseConfigured) {
+    if (isSupabaseConfigured && isUuid(userId)) {
       const channel = this.channels.get(roomCode);
       if (channel && player) {
         channel.track({
@@ -358,7 +366,8 @@ class RealtimeService {
    * Send a chat message via broadcast channel
    */
   sendChat(roomCode: string, username: string, text: string): void {
-    if (isSupabaseConfigured) {
+    const user = localDb.getUser();
+    if (isSupabaseConfigured && user && isUuid(user.id)) {
       const channel = this.channels.get(roomCode);
       if (channel) {
         channel.send({
@@ -374,7 +383,8 @@ class RealtimeService {
    * Send an emoji reaction via broadcast channel
    */
   sendEmoji(roomCode: string, username: string, emoji: string): void {
-    if (isSupabaseConfigured) {
+    const user = localDb.getUser();
+    if (isSupabaseConfigured && user && isUuid(user.id)) {
       const channel = this.channels.get(roomCode);
       if (channel) {
         channel.send({
@@ -396,9 +406,10 @@ class RealtimeService {
       this.activeSimulations.delete(roomCode);
     }
 
-    if (isSupabaseConfigured) {
+    const user = localDb.getUser();
+    
+    if (isSupabaseConfigured && user && isUuid(user.id)) {
       const room = this.rooms.get(roomCode);
-      const user = localDb.getUser();
       
       if (room && room.hostId === user.id) {
         await supabase
