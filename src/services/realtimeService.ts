@@ -55,6 +55,30 @@ class RealtimeService {
     };
 
     if (isSupabaseConfigured && isUuid(hostId)) {
+      // Auto-heal check: ensure host profile exists in DB to prevent foreign key errors
+      const { data: profileCheck } = await supabase
+        .from('user_profiles')
+        .select('id')
+        .eq('id', hostId)
+        .maybeSingle();
+
+      if (!profileCheck) {
+        const { error: profileError } = await supabase
+          .from('user_profiles')
+          .insert({
+            id: hostId,
+            username: hostName,
+            xp: 100,
+            coins: 50,
+            level: 1,
+            streak: 1
+          });
+
+        if (profileError) {
+          throw new Error(`Failed to initialize host profile: ${profileError.message}`);
+        }
+      }
+
       const { data, error } = await supabase
         .from('quiz_rooms')
         .insert({

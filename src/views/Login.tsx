@@ -45,11 +45,36 @@ export default function Login() {
         console.log('Supabase sign-in successful');
         
         // Fetch user profile from Supabase
-        const { data: profile } = await supabase
+        const { data: existingProfile } = await supabase
           .from('user_profiles')
           .select('*')
           .eq('id', data.user.id)
-          .single();
+          .maybeSingle();
+
+        let profile = existingProfile;
+
+        if (!profile) {
+          // Auto-heal missing profile row
+          const defaultUsername = email.split('@')[0] || 'User';
+          const { data: newProfile, error: insertError } = await supabase
+            .from('user_profiles')
+            .insert({
+              id: data.user.id,
+              username: defaultUsername,
+              xp: 100,
+              coins: 50,
+              level: 1,
+              streak: 1
+            })
+            .select()
+            .single();
+
+          if (!insertError) {
+            profile = newProfile;
+          } else {
+            console.error('Failed to auto-heal missing user profile:', insertError.message);
+          }
+        }
 
         const loggedUser = {
           id: data.user.id,
