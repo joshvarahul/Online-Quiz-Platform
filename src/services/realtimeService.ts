@@ -188,6 +188,24 @@ class RealtimeService {
 
           const currentRoom = this.rooms.get(roomCode);
           if (currentRoom) {
+            // Anti-flicker: Ensure host remains in players array during sync lag
+            const hostExists = players.find(p => p.id === currentRoom.hostId);
+            if (!hostExists) {
+              const hostPlayer = currentRoom.players.find(p => p.id === currentRoom.hostId);
+              if (hostPlayer) {
+                players.unshift(hostPlayer);
+              }
+            }
+
+            // Anti-flicker: Ensure current user remains in players array during sync lag
+            const userExists = players.find(p => p.id === user.id);
+            if (!userExists) {
+              const userPlayer = currentRoom.players.find(p => p.id === user.id);
+              if (userPlayer) {
+                players.push(userPlayer);
+              }
+            }
+
             currentRoom.players = players;
             this.notify(roomCode);
           }
@@ -292,7 +310,20 @@ class RealtimeService {
     const room = this.rooms.get(roomCode);
     if (!room) return;
 
-    const player = room.players.find((p) => p.id === userId);
+    let player = room.players.find((p) => p.id === userId);
+    if (!player) {
+      // Auto-heal race condition: construct player record on-the-fly if presence sync is lagging
+      const user = localDb.getUser();
+      player = {
+        id: userId,
+        username: userId === user.id ? user.username : 'Challenger',
+        score: 0,
+        streak: 0,
+        isActive: true,
+      };
+      room.players.push(player);
+    }
+
     if (player) {
       if (isCorrect) {
         player.streak += 1;
@@ -349,7 +380,20 @@ class RealtimeService {
     const room = this.rooms.get(roomCode);
     if (!room) return;
 
-    const player = room.players.find((p) => p.id === userId);
+    let player = room.players.find((p) => p.id === userId);
+    if (!player) {
+      // Auto-heal race condition: construct player record on-the-fly if presence sync is lagging
+      const user = localDb.getUser();
+      player = {
+        id: userId,
+        username: userId === user.id ? user.username : 'Challenger',
+        score: 0,
+        streak: 0,
+        isActive: true,
+      };
+      room.players.push(player);
+    }
+
     if (player) {
       player.powerUp = powerUp;
     }
