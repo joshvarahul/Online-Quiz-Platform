@@ -106,7 +106,7 @@ class RealtimeService {
   async joinRoom(roomCode: string, userId: string, username: string): Promise<QuizRoom | null> {
     let room: QuizRoom | null = null;
 
-    if (isSupabaseConfigured && isUuid(userId)) {
+    if (isSupabaseConfigured) {
       const { data, error } = await supabase
         .from('quiz_rooms')
         .select('*')
@@ -157,7 +157,7 @@ class RealtimeService {
 
     const user = localDb.getUser();
 
-    if (isSupabaseConfigured && user && isUuid(user.id) && !this.channels.has(roomCode)) {
+    if (isSupabaseConfigured && user && !this.channels.has(roomCode)) {
       const channel = supabase.channel(`room_${roomCode}`, {
         config: {
           presence: {
@@ -318,7 +318,7 @@ class RealtimeService {
         player.streak = 0;
       }
 
-      if (isSupabaseConfigured && isUuid(userId)) {
+      if (isSupabaseConfigured) {
         const channel = this.channels.get(roomCode);
         if (channel) {
           channel.track({
@@ -363,7 +363,7 @@ class RealtimeService {
       });
     }
 
-    if (isSupabaseConfigured && isUuid(userId)) {
+    if (isSupabaseConfigured) {
       const channel = this.channels.get(roomCode);
       if (channel && player) {
         channel.track({
@@ -391,7 +391,7 @@ class RealtimeService {
    */
   sendChat(roomCode: string, username: string, text: string): void {
     const user = localDb.getUser();
-    if (isSupabaseConfigured && user && isUuid(user.id)) {
+    if (isSupabaseConfigured && user) {
       const channel = this.channels.get(roomCode);
       if (channel) {
         channel.send({
@@ -408,7 +408,7 @@ class RealtimeService {
    */
   sendEmoji(roomCode: string, username: string, emoji: string): void {
     const user = localDb.getUser();
-    if (isSupabaseConfigured && user && isUuid(user.id)) {
+    if (isSupabaseConfigured && user) {
       const channel = this.channels.get(roomCode);
       if (channel) {
         channel.send({
@@ -432,10 +432,10 @@ class RealtimeService {
 
     const user = localDb.getUser();
     
-    if (isSupabaseConfigured && user && isUuid(user.id)) {
+    if (isSupabaseConfigured && user) {
       const room = this.rooms.get(roomCode);
       
-      if (room && room.hostId === user.id) {
+      if (room && room.hostId === user.id && isUuid(user.id)) {
         await supabase
           .from('quiz_rooms')
           .update({ status: 'completed' })
