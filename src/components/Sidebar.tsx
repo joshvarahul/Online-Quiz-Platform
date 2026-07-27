@@ -16,6 +16,7 @@ import {
   Eye,
   LogOut,
   Sparkle,
+  PenTool,
   X
 } from 'lucide-react';
 import { localDb } from '../lib/supabase';
@@ -33,6 +34,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   const allMenuItems = [
     { name: 'Dashboard', path: '/', icon: <LayoutDashboard size={20} /> },
+    { name: 'Attempt Quiz', path: '/attempt-quiz', icon: <PenTool size={20} /> },
     { name: 'Smart AI Search', path: '/search', icon: <Search size={20} /> },
     { name: 'AI Studio', path: '/ai-studio', icon: <Sparkles size={20} /> },
     { name: 'OCR & PDF Import', path: '/ocr-import', icon: <ScanLine size={20} /> },

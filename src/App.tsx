@@ -15,6 +15,7 @@ import { InstitutionPanel } from './views/InstitutionPanel';
 import { Subscriptions } from './views/Subscriptions';
 import { Gamification } from './views/Gamification';
 import { ProctoringDemo } from './views/ProctoringDemo';
+import { AttemptQuiz } from './views/AttemptQuiz';
 import Login from './views/Login';
 import './App.css';
 
@@ -47,6 +48,7 @@ function App() {
           <main style={{ width: '100%' }}>
             <Routes>
               <Route path="/" element={<Dashboard />} />
+              <Route path="/attempt-quiz" element={<AttemptQuiz />} />
               <Route path="/search" element={<Search />} />
               <Route path="/ai-studio" element={<AIStudio />} />
               <Route path="/ocr-import" element={<OCRImport />} />
